@@ -1,0 +1,497 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>QR MASTER</title>
+<meta name="claude:search" content="QR MASTER: a dark-themed QR code generator and manager in Uzbek. Create QR codes for links, Wi-Fi, contacts and apps, customize colors and style, and download PNG or SVG.">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<style>
+:root{--bg:#080B14;--sec:#111827;--card:#151C2C;--p:#7C3AED;--a:#38BDF8;--t:#fff;--m:#94A3B8}
+*{box-sizing:border-box;margin:0}
+body{font-family:Inter,system-ui,sans-serif;background:var(--bg);color:var(--t);min-height:100vh;overflow-x:hidden}
+.layout{display:flex;min-height:100vh}
+aside{width:220px;background:var(--sec);padding:20px;display:flex;flex-direction:column;gap:6px;position:sticky;top:0;height:100vh;flex-shrink:0}
+.nav{background:none;border:0;color:var(--m);text-align:left;padding:10px 12px;border-radius:10px;cursor:pointer;font:inherit}
+.nav.active,.nav:hover{background:linear-gradient(90deg,var(--p),#2563eb);color:#fff}
+main{flex:1;padding:28px;min-width:0}
+h1{font-size:24px}h2{font-size:18px;margin-bottom:12px}
+.card{background:var(--card);border:1px solid rgba(255,255,255,.07);border-radius:16px;padding:20px;margin-bottom:16px}
+.grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
+.btn{background:linear-gradient(135deg,var(--p),#2563eb);color:#fff;border:0;border-radius:10px;padding:10px 16px;cursor:pointer;font:inherit;font-weight:600;transition:transform .15s}
+.btn:hover{transform:translateY(-1px)}
+.btn.ghost{background:transparent;border:1px solid rgba(255,255,255,.15)}
+.btn.sm{padding:6px 10px;font-size:13px}
+input,select{width:100%;background:var(--bg);border:1px solid rgba(255,255,255,.12);color:var(--t);border-radius:10px;padding:10px;font:inherit;margin-top:4px}
+input[type=color]{height:42px;padding:4px}
+input[type=checkbox]{width:auto}
+label{display:block;font-size:13px;color:var(--m);margin-top:12px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.create{display:grid;grid-template-columns:1.1fr 1fr;gap:20px;align-items:start}
+.preview{display:flex;flex-direction:column;align-items:center;gap:12px}
+#qrPreview{background:#fff;border-radius:14px;padding:12px;width:100%;max-width:300px;min-height:200px;display:flex;align-items:center;justify-content:center}
+#qrPreview svg{width:100%;height:auto;display:block;animation:pop .35s ease}
+@keyframes pop{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:scale(1)}}
+.err{color:#f87171;font-size:13px;min-height:18px;margin-top:8px;text-align:center}
+.hidden{display:none!important}
+.stat{font-size:28px;font-weight:700}
+.muted{color:var(--m);font-size:13px}
+.toast{position:fixed;bottom:20px;right:20px;background:var(--sec);border:1px solid var(--a);padding:12px 16px;border-radius:12px;z-index:99;animation:fi .3s;max-width:90vw}
+@keyframes fi{from{opacity:0;transform:translateY(10px)}}
+.menu-btn{display:none;margin-bottom:12px}
+.bars{display:flex;align-items:flex-end;gap:10px;height:150px;margin-bottom:26px}
+.bars>div{flex:1;background:linear-gradient(var(--a),var(--p));border-radius:6px 6px 0 0;min-height:2px;position:relative}
+.bars span{position:absolute;bottom:-22px;left:0;right:0;text-align:center;font-size:11px;color:var(--m)}
+.list-item{display:flex;gap:14px;align-items:center;padding:12px 0;border-bottom:1px solid rgba(255,255,255,.06);flex-wrap:wrap}
+.thumb{width:72px;height:72px;background:#fff;border-radius:8px;padding:4px;flex-shrink:0}
+.thumb svg{width:100%;height:100%}
+.info{flex:1;min-width:150px}
+.actions{display:flex;gap:6px;flex-wrap:wrap}
+.bar-row{height:8px;background:linear-gradient(90deg,var(--p),var(--a));border-radius:6px;margin:4px 0 12px}
+@media(max-width:800px){
+ aside{position:fixed;left:-240px;top:0;z-index:40;transition:left .3s}
+ aside.open{left:0}
+ .menu-btn{display:inline-block}
+ main{padding:16px}
+ .create,.row{grid-template-columns:1fr}
+ .grid{grid-template-columns:1fr 1fr}
+}
+</style>
+</head>
+<body>
+<div class="layout">
+<aside id="side">
+ <h2 style="margin-bottom:14px">✦ QR MASTER</h2>
+ <button class="nav" data-v="dashboard">📊 Dashboard</button>
+ <button class="nav" data-v="create">➕ QR yaratish</button>
+ <button class="nav" data-v="my">🗂 Mening QR'larim</button>
+ <button class="nav" data-v="favs">⭐ Sevimlilar</button>
+ <button class="nav" data-v="analytics">📈 Analitika</button>
+ <button class="nav" data-v="settings">⚙️ Sozlamalar</button>
+</aside>
+<main>
+ <button class="btn ghost menu-btn" id="menuBtn">☰ Menyu</button>
+
+ <section id="v-dashboard"><div id="dash"></div></section>
+
+ <section id="v-create" class="hidden">
+  <h1 style="margin-bottom:16px">QR yaratish</h1>
+  <div class="create">
+   <div class="card">
+    <label>QR turi</label>
+    <select id="type"></select>
+    <div id="fields"></div>
+    <label>Nomi</label>
+    <input id="name" placeholder="Masalan: Do'kon QR">
+    <label>Kategoriya</label>
+    <select id="cat"></select>
+    <h2 style="margin-top:20px">Dizayn</h2>
+    <div class="row">
+     <div><label>QR rangi</label><input type="color" id="fg"></div>
+     <div><label>Fon rangi</label><input type="color" id="bg"></div>
+    </div>
+    <div class="row">
+     <div><label><input type="checkbox" id="grad" style="width:auto"> Gradient</label><input type="color" id="fg2"></div>
+     <div><label>Shakl</label>
+      <select id="style"><option value="square">Kvadrat</option><option value="rounded">Yumaloq</option><option value="dots">Nuqta</option></select>
+     </div>
+    </div>
+    <div class="row">
+     <div><label>Hajmi (PNG, px)</label>
+      <select id="size"><option value="512">512</option><option value="1024">1024</option><option value="2048">2048</option></select>
+     </div>
+     <div><label>Chekka (padding, modul)</label><input type="number" id="margin" min="0" max="6"></div>
+    </div>
+    <label><input type="checkbox" id="transp" style="width:auto"> Shaffof fon</label>
+    <div style="display:flex;gap:10px;margin-top:20px;flex-wrap:wrap">
+     <button class="btn" id="saveBtn">Saqlash</button>
+     <button class="btn ghost hidden" id="cancelEdit">Bekor qilish</button>
+    </div>
+   </div>
+   <div class="card preview">
+    <div id="qrPreview"><span class="muted">QR bu yerda ko'rinadi</span></div>
+    <div class="err" id="err"></div>
+    <div class="actions" style="justify-content:center">
+     <button class="btn sm" onclick="dlForm('png')">PNG yuklash</button>
+     <button class="btn sm" onclick="dlForm('svg')">SVG yuklash</button>
+     <button class="btn ghost sm" onclick="copyImg()">Rasmni nusxalash</button>
+     <button class="btn ghost sm" onclick="copyText()">Matnni nusxalash</button>
+     <button class="btn ghost sm" onclick="printForm()">Chop etish</button>
+    </div>
+   </div>
+  </div>
+ </section>
+
+ <section id="v-my" class="hidden">
+  <h1 style="margin-bottom:16px">Mening QR'larim</h1>
+  <div class="card">
+   <div class="row">
+    <input id="search" placeholder="Qidirish...">
+    <select id="filterCat"></select>
+   </div>
+   <div id="myList"></div>
+  </div>
+ </section>
+
+ <section id="v-favs" class="hidden">
+  <h1 style="margin-bottom:16px">Sevimlilar</h1>
+  <div class="card"><div id="favList"></div></div>
+ </section>
+
+ <section id="v-analytics" class="hidden">
+  <h1 style="margin-bottom:16px">Analitika</h1>
+  <div id="an"></div>
+ </section>
+
+ <section id="v-settings" class="hidden">
+  <h1 style="margin-bottom:16px">Sozlamalar</h1>
+  <div class="card">
+   <h2>Ma'lumotlar</h2>
+   <p class="muted" style="margin-bottom:14px">Barcha QR kodlar brauzeringizda (LocalStorage) saqlanadi.</p>
+   <div class="actions">
+    <button class="btn" id="exportBtn">Eksport (JSON)</button>
+    <label class="btn ghost" style="margin:0;cursor:pointer;display:inline-block">Import (JSON)
+     <input type="file" id="importFile" accept="application/json" class="hidden"></label>
+    <button class="btn ghost" id="clearBtn" style="color:#f87171">Hammasini o'chirish</button>
+   </div>
+  </div>
+ </section>
+</main>
+</div>
+
+<script>
+const $=s=>document.querySelector(s);
+const TYPES={
+ url:{l:'URL',f:[['a','Havola','https://example.com']]},
+ text:{l:'Matn',f:[['a','Matn','Salom dunyo']]},
+ wifi:{l:'Wi-Fi',f:[['a','Tarmoq nomi (SSID)','MyWiFi'],['b','Parol','12345678'],['c','Xavfsizlik (WPA/WEP/nopass)','WPA']]},
+ phone:{l:'Telefon',f:[['a','Telefon raqami','+998901234567']]},
+ email:{l:'Email',f:[['a','Email','info@mail.uz'],['b','Mavzu (ixtiyoriy)','Salom']]},
+ sms:{l:'SMS',f:[['a','Telefon raqami','+998901234567'],['b','Xabar','Salom']]},
+ whatsapp:{l:'WhatsApp',f:[['a','Telefon (xalqaro)','998901234567'],['b','Xabar (ixtiyoriy)','Salom']]},
+ telegram:{l:'Telegram',f:[['a','Username','@username']]},
+ location:{l:'Lokatsiya',f:[['a','Kenglik (lat)','39.6542'],['b','Uzunlik (lng)','66.9597']]}
+};
+const CATS=['Biznes','Shaxsiy','Ijtimoiy tarmoq','Marketing','Ta\'lim','Boshqa'];
+const esc=s=>String(s??'').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+let editId=null,lastContent='',view='dashboard';
+
+function toast(m){const t=document.createElement('div');t.className='toast';t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),2400)}
+function getCodes(){try{return JSON.parse(localStorage.getItem('qrm_codes')||'[]')}catch(e){return []}}
+function setCodes(a){try{localStorage.setItem('qrm_codes',JSON.stringify(a));return true}catch(e){toast('Xotira to\'lgan yoki xatolik yuz berdi');return false}}
+
+function build(type,v){
+ switch(type){
+  case 'url':{
+   let s=v.a; if(!s) throw new Error('Havolani kiriting');
+   if(!/^https?:\/\//i.test(s)) s='https://'+s;
+   let u; try{u=new URL(s)}catch(e){throw new Error('Havola noto\'g\'ri')}
+   if(!u.hostname.includes('.')) throw new Error('Domen noto\'g\'ri');
+   return u.href;}
+  case 'text':
+   if(!v.a) throw new Error('Matn bo\'sh bo\'lmasligi kerak');
+   if(v.a.length>2000) throw new Error('Matn 2000 belgidan oshmasin');
+   return v.a;
+  case 'wifi':{
+   if(!v.a) throw new Error('SSID kiriting');
+   const sec=(v.c||'WPA').toUpperCase();
+   if(!['WPA','WEP','NOPASS'].includes(sec)) throw new Error('Xavfsizlik: WPA, WEP yoki nopass');
+   if(sec!=='NOPASS'&&v.b.length<8&&sec==='WPA') throw new Error('WPA parol kamida 8 belgi bo\'lishi kerak');
+   const q=s=>s.replace(/[\\;,:"]/g,m=>'\\'+m);
+   return `WIFI:T:${sec==='NOPASS'?'nopass':sec};S:${q(v.a)};P:${sec==='NOPASS'?'':q(v.b)};;`;}
+  case 'phone':{
+   const d=v.a.replace(/[^\d+]/g,'');
+   if(d.replace(/\D/g,'').length<7) throw new Error('Telefon raqami noto\'g\'ri');
+   return 'tel:'+d;}
+  case 'email':
+   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.a)) throw new Error('Email noto\'g\'ri');
+   return 'mailto:'+v.a+(v.b?'?subject='+encodeURIComponent(v.b):'');
+  case 'sms':{
+   const d=v.a.replace(/[^\d+]/g,'');
+   if(d.replace(/\D/g,'').length<7) throw new Error('Telefon raqami noto\'g\'ri');
+   return `SMSTO:${d}:${v.b||''}`;}
+  case 'whatsapp':{
+   const d=v.a.replace(/\D/g,'');
+   if(d.length<7) throw new Error('WhatsApp raqami noto\'g\'ri');
+   return `https://wa.me/${d}`+(v.b?'?text='+encodeURIComponent(v.b):'');}
+  case 'telegram':{
+   const u=v.a.replace(/^@/,'');
+   if(!/^[A-Za-z][A-Za-z0-9_]{4,}$/.test(u)) throw new Error('Telegram username noto\'g\'ri (kamida 5 belgi)');
+   return 'https://t.me/'+u;}
+  case 'location':{
+   const la=parseFloat(v.a),ln=parseFloat(v.b);
+   if(isNaN(la)||la<-90||la>90||isNaN(ln)||ln<-180||ln>180) throw new Error('Koordinatalar noto\'g\'ri');
+   return `geo:${la},${ln}`;}
+ }
+}
+
+function toSvg(text,d,px){
+ const q=qrcode(0,'M'); q.addData(text); q.make();
+ const n=q.getModuleCount(), m=d.margin, tot=n+2*m;
+ const shapes=[];
+ for(let r=0;r<n;r++)for(let c=0;c<n;c++){
+  if(!q.isDark(r,c)) continue;
+  const x=c+m,y=r+m;
+  if(d.style==='rounded') shapes.push(`<rect x="${x}" y="${y}" width="1" height="1" rx="0.35"/>`);
+  else if(d.style==='dots') shapes.push(`<circle cx="${x+.5}" cy="${y+.5}" r="0.48"/>`);
+  else shapes.push(`<rect x="${x}" y="${y}" width="1.02" height="1.02"/>`);
+ }
+ const gid='g'+Math.random().toString(36).slice(2,8);
+ const defs=d.grad?`<defs><linearGradient id="${gid}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${d.fg}"/><stop offset="1" stop-color="${d.fg2}"/></linearGradient></defs>`:'';
+ const fill=d.grad?`url(#${gid})`:d.fg;
+ const bg=d.transparent?'':`<rect width="${tot}" height="${tot}" fill="${d.bg}"/>`;
+ return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${tot} ${tot}" width="${px}" height="${px}">${defs}${bg}<g fill="${fill}">${shapes.join('')}</g></svg>`;
+}
+
+function renderFields(type,vals={}){
+ $('#fields').innerHTML=TYPES[type].f.map(([k,l,ph])=>`<label>${l}</label><input id="f_${k}" placeholder="${esc(ph)}" value="${esc(vals[k]||'')}">`).join('');
+}
+function readVals(){const v={};['a','b','c'].forEach(k=>{const e=$('#f_'+k);v[k]=e?e.value.trim():''});return v}
+function design(){return{fg:$('#fg').value,bg:$('#bg').value,grad:$('#grad').checked,fg2:$('#fg2').value,style:$('#style').value,size:+$('#size').value,margin:+$('#margin').value||0,transparent:$('#transp').checked}}
+function setDesign(d){$('#fg').value=d.fg;$('#bg').value=d.bg;$('#grad').checked=!!d.grad;$('#fg2').value=d.fg2;$('#style').value=String(d.style);$('#size').value=String(d.size);$('#margin').value=d.margin;$('#transp').checked=!!d.transparent}
+
+function refresh(){
+ try{
+  lastContent=build($('#type').value,readVals());
+  $('#qrPreview').innerHTML=toSvg(lastContent,design(),280);
+  $('#err').textContent='';
+ }catch(e){
+  lastContent='';
+  $('#err').textContent=e.message;
+ }
+}
+
+function resetForm(){
+ editId=null;
+ $('#name').value='';
+ renderFields($('#type').value);
+ $('#saveBtn').textContent='Saqlash';
+ $('#cancelEdit').classList.add('hidden');
+ refresh();
+}
+
+function saveCode(){
+ const type=$('#type').value;
+ let content;
+ try{content=build(type,readVals())}catch(e){$('#err').textContent=e.message;return}
+ try{toSvg(content,design(),100)}catch(e){$('#err').textContent='Matn juda uzun';return}
+ const codes=getCodes();
+ const old=editId&&codes.find(c=>c.id===editId);
+ const rec={id:old?old.id:uid(),name:$('#name').value.trim()||TYPES[type].l+' QR',type,cat:$('#cat').value,fields:readVals(),content,design:design(),fav:old?old.fav:false,created:old?old.created:Date.now()};
+ const next=old?codes.map(c=>c.id===old.id?rec:c):[rec,...codes];
+ if(!setCodes(next)) return;
+ toast(old?'QR yangilandi':'QR saqlandi');
+ resetForm();
+ go('my');
+}
+
+function loadForEdit(c){
+ editId=c.id;
+ $('#type').value=c.type;
+ renderFields(c.type,c.fields);
+ $('#name').value=c.name;
+ $('#cat').value=c.cat;
+ setDesign(c.design);
+ $('#saveBtn').textContent='Yangilash';
+ $('#cancelEdit').classList.remove('hidden');
+ go('create');
+}
+
+async function save(blob,filename){
+ try{
+  const dl=await claude.use('downloads');
+  if(dl){await dl.save({filename,data:blob});return true}
+ }catch(e){
+  if(e&&e.code==='declined') return false;
+ }
+ const a=document.createElement('a');
+ a.href=URL.createObjectURL(blob);a.download=filename;
+ document.body.appendChild(a);a.click();a.remove();
+ setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+ return true;
+}
+function toPng(svg,px){
+ return new Promise((res,rej)=>{
+  const img=new Image();
+  img.onload=()=>{
+   const cv=document.createElement('canvas');cv.width=cv.height=px;
+   cv.getContext('2d').drawImage(img,0,0,px,px);
+   cv.toBlob(b=>b?res(b):rej(new Error('PNG yaratib bo\'lmadi')),'image/png');
+  };
+  img.onerror=()=>rej(new Error('Rasm yaratib bo\'lmadi'));
+  img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
+ });
+}
+async function exportCode(content,d,name,fmt){
+ try{
+  const base=(name||'qr').replace(/[^\w\-]+/g,'_')||'qr';
+  const svg=toSvg(content,d,d.size);
+  const ok=fmt==='svg'
+   ? await save(new Blob([svg],{type:'image/svg+xml'}),base+'.svg')
+   : await save(await toPng(svg,d.size),base+'.png');
+  if(ok) toast('Yuklab olindi');
+ }catch(e){toast('Yuklab olishda xatolik: '+e.message)}
+}
+function dlForm(fmt){
+ if(!lastContent){toast('Avval to\'g\'ri ma\'lumot kiriting');return}
+ exportCode(lastContent,design(),$('#name').value.trim()||'qr',fmt);
+}
+async function copyImg(){
+ if(!lastContent){toast('Avval to\'g\'ri ma\'lumot kiriting');return}
+ try{
+  const b=await toPng(toSvg(lastContent,design(),512),512);
+  await navigator.clipboard.write([new ClipboardItem({'image/png':b})]);
+  toast('Rasm nusxalandi');
+ }catch(e){toast('Nusxalash ishlamadi (brauzer ruxsati kerak)')}
+}
+function copyText(){
+ if(!lastContent){toast('Avval to\'g\'ri ma\'lumot kiriting');return}
+ navigator.clipboard.writeText(lastContent).then(()=>toast('Matn nusxalandi')).catch(()=>toast('Nusxalash ishlamadi'));
+}
+function printForm(){
+ if(!lastContent){toast('Avval to\'g\'ri ma\'lumot kiriting');return}
+ const w=window.open('','_blank');
+ if(!w){toast('Popup bloklangan');return}
+ w.document.write(`<html><body style="margin:0;display:flex;justify-content:center;align-items:center;height:100vh">${toSvg(lastContent,design(),400)}</body></html>`);
+ w.document.close();
+ setTimeout(()=>w.print(),300);
+}
+
+function thumb(c){try{return toSvg(c.content,c.design,120)}catch(e){return ''}}
+function itemHTML(c){
+ const d=new Date(c.created).toLocaleDateString();
+ return `<div class="list-item"><div class="thumb">${thumb(c)}</div>
+ <div class="info"><b>${esc(c.name)}</b><div class="muted">${TYPES[c.type].l} · ${esc(c.cat)} · ${d}</div></div>
+ <div class="actions">
+  <button class="btn ghost sm" data-act="fav" data-id="${c.id}">${c.fav?'★':'☆'}</button>
+  <button class="btn ghost sm" data-act="png" data-id="${c.id}">PNG</button>
+  <button class="btn ghost sm" data-act="svg" data-id="${c.id}">SVG</button>
+  <button class="btn ghost sm" data-act="edit" data-id="${c.id}">Tahrirlash</button>
+  <button class="btn ghost sm" data-act="dup" data-id="${c.id}">Nusxa</button>
+  <button class="btn ghost sm" data-act="del" data-id="${c.id}">O'chirish</button>
+ </div></div>`;
+}
+const emptyHTML='<div class="muted" style="padding:20px;text-align:center">Hozircha QR kod yo\'q. <br><br><button class="btn sm" data-v="create">Yangi QR yaratish</button></div>';
+
+function renderMy(){
+ const q=$('#search').value.trim().toLowerCase(),cat=$('#filterCat').value;
+ const items=getCodes().filter(c=>(!q||c.name.toLowerCase().includes(q)||c.content.toLowerCase().includes(q))&&(!cat||c.cat===cat));
+ $('#myList').innerHTML=items.length?items.map(itemHTML).join(''):(getCodes().length?'<div class="muted" style="padding:20px;text-align:center">Hech narsa topilmadi</div>':emptyHTML);
+}
+function renderFavs(){
+ const items=getCodes().filter(c=>c.fav);
+ $('#favList').innerHTML=items.length?items.map(itemHTML).join(''):'<div class="muted" style="padding:20px;text-align:center">Sevimli QR kodlar yo\'q. Yulduzcha (☆) bosing.</div>';
+}
+function renderDash(){
+ const codes=getCodes(),now=new Date();
+ const month=codes.filter(c=>{const d=new Date(c.created);return d.getMonth()===now.getMonth()&&d.getFullYear()===now.getFullYear()}).length;
+ const favs=codes.filter(c=>c.fav).length;
+ const cats=CATS.map(k=>({k,n:codes.filter(c=>c.cat===k).length}));
+ const recent=codes.slice(0,5);
+ $('#dash').innerHTML=`
+ <div class="card" style="background:linear-gradient(135deg,#4c1d95,#1e3a8a)"><h1>Xush kelibsiz! 👋</h1><p class="muted">QR kodlaringizni yarating, sozlang va boshqaring.</p></div>
+ <div class="grid">
+  <div class="card"><div class="muted">Jami QR</div><div class="stat">${codes.length}</div></div>
+  <div class="card"><div class="muted">Statik QR</div><div class="stat">${codes.length}</div></div>
+  <div class="card"><div class="muted">Sevimlilar</div><div class="stat">${favs}</div></div>
+  <div class="card"><div class="muted">Bu oy yaratilgan</div><div class="stat">${month}</div></div>
+ </div>
+ <div class="grid" style="margin-top:16px">
+  <div class="card"><h2>Tezkor amallar</h2>
+   <div class="actions"><button class="btn sm" data-v="create">➕ Yaratish</button><button class="btn ghost sm" data-v="my">🗂 Ro'yxat</button><button class="btn ghost sm" data-v="analytics">📈 Analitika</button></div></div>
+  <div class="card"><h2>Kategoriyalar</h2>${cats.map(x=>`<div class="muted" style="display:flex;justify-content:space-between;padding:3px 0"><span>${x.k}</span><b style="color:#fff">${x.n}</b></div>`).join('')}</div>
+ </div>
+ <div class="card" style="margin-top:16px"><h2>So'nggi faollik</h2>${recent.length?recent.map(c=>`<div class="muted" style="padding:6px 0;border-bottom:1px solid rgba(255,255,255,.05)">${esc(c.name)} · ${TYPES[c.type].l} · ${new Date(c.created).toLocaleDateString()}</div>`).join(''):'<div class="muted">Hali faollik yo\'q</div>'}</div>`;
+}
+function renderAnalytics(){
+ const codes=getCodes(),now=new Date();
+ const months=[];
+ for(let i=5;i>=0;i--){
+  const d=new Date(now.getFullYear(),now.getMonth()-i,1);
+  const n=codes.filter(c=>{const x=new Date(c.created);return x.getFullYear()===d.getFullYear()&&x.getMonth()===d.getMonth()}).length;
+  months.push({l:d.toLocaleDateString('uz',{month:'short'}),n});
+ }
+ const max=Math.max(1,...months.map(m=>m.n));
+ const total=codes.length||1;
+ const types=Object.keys(TYPES).map(t=>({t,n:codes.filter(c=>c.type===t).length})).filter(x=>x.n);
+ $('#an').innerHTML=`
+ <div class="card"><h2>Oylik yaratish</h2>
+  <div class="bars">${months.map(m=>`<div style="height:${m.n/max*100}%" title="${m.n}"><span>${m.l} (${m.n})</span></div>`).join('')}</div></div>
+ <div class="grid">
+  <div class="card"><h2>QR turlari</h2>${types.length?types.map(x=>`<div class="muted">${TYPES[x.t].l} — ${x.n}</div><div class="bar-row" style="width:${x.n/total*100}%"></div>`).join(''):'<div class="muted">Ma\'lumot yo\'q</div>'}</div>
+  <div class="card"><div class="muted">Jami QR</div><div class="stat">${codes.length}</div><div class="muted" style="margin-top:12px">Sevimlilar</div><div class="stat">${codes.filter(c=>c.fav).length}</div></div>
+ </div>`;
+}
+
+function refreshLists(){renderDash();renderMy();renderFavs()}
+function go(v){
+ view=v;
+ document.querySelectorAll('[id^="v-"]').forEach(s=>s.classList.toggle('hidden',s.id!=='v-'+v));
+ document.querySelectorAll('aside .nav').forEach(b=>b.classList.toggle('active',b.dataset.v===v));
+ $('#side').classList.remove('open');
+ refreshLists();
+ if(v==='create') refresh();
+ if(v==='analytics') renderAnalytics();
+ window.scrollTo(0,0);
+}
+
+document.addEventListener('click',e=>{
+ const nav=e.target.closest('[data-v]');
+ if(nav){go(nav.dataset.v);return}
+ const b=e.target.closest('[data-act]');
+ if(!b) return;
+ const id=b.dataset.id,act=b.dataset.act;
+ const codes=getCodes();
+ const c=codes.find(x=>x.id===id);
+ if(!c) return;
+ switch(act){
+  case 'png': exportCode(c.content,c.design,c.name,'png'); return;
+  case 'svg': exportCode(c.content,c.design,c.name,'svg'); return;
+  case 'edit': loadForEdit(c); return;
+  case 'fav': c.fav=!c.fav; setCodes(codes); break;
+  case 'dup': codes.unshift({...c,id:uid(),name:c.name+' (nusxa)',fav:false,created:Date.now()}); setCodes(codes); toast('Nusxa yaratildi'); break;
+  case 'del': if(!confirm('Bu QR kod o\'chirilsinmi?')) return; setCodes(codes.filter(x=>x.id!==id)); toast('O\'chirildi'); break;
+ }
+ refreshLists();
+ if(view==='analytics') renderAnalytics();
+});
+
+$('#type').addEventListener('change',()=>{renderFields($('#type').value);refresh()});
+$('#v-create').addEventListener('input',refresh);
+$('#v-create').addEventListener('change',refresh);
+$('#saveBtn').onclick=saveCode;
+$('#cancelEdit').onclick=()=>{resetForm();go('my')};
+$('#search').addEventListener('input',renderMy);
+$('#filterCat').addEventListener('change',renderMy);
+$('#menuBtn').onclick=()=>$('#side').classList.toggle('open');
+
+$('#exportBtn').onclick=()=>save(new Blob([JSON.stringify(getCodes(),null,2)],{type:'application/json'}),'qr-master-backup.json');
+$('#importFile').addEventListener('change',e=>{
+ const f=e.target.files[0]; if(!f) return;
+ const r=new FileReader();
+ r.onload=()=>{
+  try{
+   const arr=JSON.parse(r.result);
+   if(!Array.isArray(arr)) throw new Error('Fayl formati noto\'g\'ri');
+   const cur=getCodes(),ids=new Set(cur.map(c=>c.id));
+   const add=arr.filter(c=>c&&c.id&&c.content&&TYPES[c.type]&&c.design&&!ids.has(c.id));
+   if(setCodes([...add,...cur])) toast(add.length+' ta QR import qilindi');
+   refreshLists();
+  }catch(err){toast('Import xatosi: '+err.message)}
+ };
+ r.readAsText(f);
+ e.target.value='';
+});
+$('#clearBtn').onclick=()=>{if(confirm('Barcha QR kodlar o\'chirilsinmi?')){localStorage.removeItem('qrm_codes');go('dashboard');toast('Ma\'lumotlar o\'chirildi')}};
+
+$('#type').innerHTML=Object.entries(TYPES).map(([k,v])=>`<option value="${k}">${v.l}</option>`).join('');
+$('#cat').innerHTML=CATS.map(c=>`<option>${c}</option>`).join('');
+$('#filterCat').innerHTML='<option value="">Barcha kategoriyalar</option>'+CATS.map(c=>`<option>${c}</option>`).join('');
+renderFields('url');
+setDesign({fg:'#4C1D95',bg:'#ffffff',grad:false,fg2:'#38BDF8',style:'rounded',size:1024,margin:2,transparent:false});
+go('dashboard');
+</script>
+</body>
+</html>
